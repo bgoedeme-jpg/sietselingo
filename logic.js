@@ -80,6 +80,49 @@ const Logic = (() => {
   const mastery = (words, p) => !words.length ? 0 : Math.floor(100 *
     words.reduce((s, w) => s + TYPES.reduce((x, t) => x + level(p, w, t), 0), 0) / (words.length * TYPES.length * MAX));
 
-  return { TYPES, checkTyped, checkSpoken, diff, build, record, mastery, key };
+  /* Streak: dagen na elkaar met een volledig afgewerkte oefening. */
+  const MAX_FREEZE = 2;
+  const dayStr = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const dayNo = str => { const [y, m, d] = str.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+
+  // Verwerkt gemiste dagen: een freeze redt de reeks, anders valt ze terug op nul.
+  function settleStreak(s, now) {
+    if (!s.lastDay) return;
+    if (!s.days[s.lastDay]) s.days[s.lastDay] = 'ok';
+    const missed = dayNo(dayStr(now)) - dayNo(s.lastDay) - 1;
+    if (missed < -1) s.lastDay = dayStr(addDays(now, -1)); // klok van de tablet stond verkeerd
+    if (missed < 1 || !s.streak) return;
+    if (missed > s.freezes) { s.streak = 0; return; }
+    s.freezes -= missed;
+    for (let i = 1; i <= missed; i++) s.days[dayStr(addDays(now, -i))] = 'freeze';
+    s.lastDay = dayStr(addDays(now, -1));
+  }
+
+  const isMilestone = n => [7, 14, 30, 50].includes(n) || (n > 0 && n % 100 === 0);
+  const nextMilestone = n => { do n++; while (!isMilestone(n)); return n; };
+
+  // Na een volledige oefening. Geeft null als vandaag al meetelde.
+  function completeDay(s, now) {
+    settleStreak(s, now);
+    const today = dayStr(now);
+    if (s.lastDay === today && s.streak) return null;
+    s.streak++; s.lastDay = today; s.days[today] = 'ok';
+    for (const d of Object.keys(s.days)) if (dayNo(today) - dayNo(d) > 14) delete s.days[d];
+    const earned = s.streak % 7 === 0 && s.freezes < MAX_FREEZE;
+    if (earned) s.freezes++;
+    return { streak: s.streak, earned, milestone: isMilestone(s.streak) };
+  }
+
+  // Maandag tot zondag van de huidige week.
+  function week(s, now) {
+    const monday = addDays(now, -((now.getDay() + 6) % 7));
+    return ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((name, i) => {
+      const d = dayStr(addDays(monday, i));
+      return { name, state: s.days[d] || '', today: d === dayStr(now) };
+    });
+  }
+
+  return { dayStr, addDays, settleStreak, completeDay, nextMilestone, week, TYPES, checkTyped, checkSpoken, diff, build, record, mastery, key };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

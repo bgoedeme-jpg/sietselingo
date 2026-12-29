@@ -102,3 +102,30 @@ form input:focus { outline: 0; border-color: var(--blue); }
 .end li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: center; background: var(--paper); border-radius: 12px; padding: 8px 16px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.flame { display: block; width: 64px; flex: none; }
+.flame svg { display: block; width: 100%; }
+.flame .out { fill: #a9b4d0; } .flame .in { fill: #d5dcec; }
+.flame.lit .out { fill: #f2622e; } .flame.lit .in { fill: var(--yellow); }
+.streak { display: grid; grid-template-columns: auto 1fr; gap: 16px 20px; align-items: center; background: var(--paper); border-radius: 16px; padding: 20px; }
+.count { font-size: 22px; font-weight: 600; }
+.count b { font-size: 40px; font-weight: 800; line-height: 1.1; }
+.streak .week, .freezes { grid-column: 1 / -1; }
+.freezes { color: var(--soft); font-size: 16px; }
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; color: var(--soft); }
+.week span { display: grid; place-items: center; width: 40px; height: 40px; margin: 4px auto 0; border-radius: 50%; background: var(--bg); font-weight: 700; font-size: 20px; }
+.week .ok span { background: #f2622e; color: var(--ink); }
+.week .freeze span { background: #a5dcf5; color: var(--ink); }
+.week .today { color: var(--ink); font-weight: 700; }
+.week .today span { box-shadow: 0 0 0 3px var(--ink); }
+.party { justify-content: center; text-align: center; position: relative; overflow: hidden; }
+.party .flame { width: 150px; margin: 0 auto; animation: pop .6s cubic-bezier(.2, .8, .3, 1); }
+.party h1 { font-size: 32px; line-height: 1.2; }
+.party h1 b { display: block; font-size: 96px; font-weight: 800; line-height: 1; }
+.party .week { background: var(--paper); border-radius: 16px; padding: 16px; }
+.party .week .today span { animation: pop .5s .4s backwards; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall 3s linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } * { animation: none !important; } }

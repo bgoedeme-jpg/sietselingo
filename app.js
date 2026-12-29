@@ -4,7 +4,7 @@ const LABEL = { spreken: 'Zeg het in het Frans', typen: 'Typ het in het Frans', 
 const ACCENTS = ['é', 'è', 'ê', 'ë', 'à', 'â', 'ç', 'î', 'ï', 'ô', 'û', 'ù', 'œ', "'"];
 
 let modules = [], session = null, cleanup = null;
-let store = { progress: {}, stars: 0, streak: 0, lastDay: '', off: [], length: 15 };
+let store = { progress: {}, stars: 0, streak: 0, lastDay: '', freezes: 0, days: {}, off: [], length: 15 };
 try { store = Object.assign(store, JSON.parse(localStorage.getItem(STORE))); } catch { /* begin opnieuw */ }
 const save = () => localStorage.setItem(STORE, JSON.stringify(store));
 
@@ -24,16 +24,49 @@ function show(...els) {
   scrollTo(0, 0);
 }
 
-/* ---------- Dagreeks ---------- */
-const dayStr = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-const today = () => dayStr(new Date());
-const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
-const streak = () => [today(), yesterday()].includes(store.lastDay) ? store.streak : 0;
-function markDay() {
-  if (store.lastDay === today()) return;
-  store.streak = store.lastDay === yesterday() ? store.streak + 1 : 1;
-  store.lastDay = today();
+/* ---------- Streak ---------- */
+const days = n => n === 1 ? '1 dag' : `${n} dagen`;
+function flame(lit) {
+  const el = h('span', { className: 'flame' + (lit ? ' lit' : ''), 'aria-hidden': 'true' });
+  el.innerHTML = '<svg viewBox="0 0 64 80"><path class="out" d="M34 2c3 13-4 19-11 27-3-3-4-7-4-11C10 27 4 37 4 49c0 17 12 29 28 29s28-12 28-29C60 29 46 19 34 2Z"/><path class="in" d="M33 38c1 8-13 12-13 24 0 7 5 12 12 12s12-5 12-12c0-10-8-14-11-24Z"/></svg>';
+  return el;
 }
+const weekRow = () => h('ol', { className: 'week' }, Logic.week(store, new Date()).map(d =>
+  h('li', { className: d.state + (d.today ? ' today' : '') }, d.name,
+    h('span', { role: 'img', 'aria-label': { ok: 'geoefend', freeze: 'streak freeze gebruikt' }[d.state] || 'niet geoefend' },
+      { ok: '✓', freeze: '❄\uFE0E' }[d.state] || ''))));
+function streakPanel() {
+  const now = new Date();
+  Logic.settleStreak(store, now); save();
+  const done = store.streak > 0 && store.lastDay === Logic.dayStr(now);
+  const saved = store.days[Logic.dayStr(Logic.addDays(now, -1))] === 'freeze';
+  const text = done ? 'Vandaag geoefend. Tot morgen!'
+    : !store.streak ? 'Werk een oefening af en start je streak!'
+    : saved ? 'Je streak freeze heeft je reeks gered! Oefen vandaag om ze te houden.'
+    : 'Werk vandaag een oefening af om je streak te houden.';
+  return h('div', { className: 'streak' }, flame(done),
+    h('div', {}, h('p', { className: 'count' }, h('b', {}, String(store.streak)), store.streak === 1 ? ' dag op rij' : ' dagen op rij'), h('p', {}, text)),
+    weekRow(),
+    h('p', { className: 'freezes' }, store.freezes
+      ? `❄\uFE0E ${store.freezes} streak freeze${store.freezes > 1 ? 's' : ''} klaar voor als je een dag mist`
+      : '❄\uFE0E Per 7 dagen op rij verdien je een streak freeze'));
+}
+function celebrate({ streak, earned, milestone }, then) {
+  const colors = ['#1f3fd1', '#ffcb3d', '#f2622e', '#0b6b46'];
+  const confetti = milestone ? h('div', { className: 'confetti', 'aria-hidden': 'true' }, Array.from({ length: 40 }, (_, i) =>
+    h('i', { style: `left:${Math.random() * 100}%;background:${colors[i % 4]};animation-delay:${Math.random() * 1.5}s` }))) : null;
+  const go = h('button', { className: 'btn big', onclick: then }, 'Verder');
+  show(h('section', { className: 'party' }, confetti, flame(true),
+    h('h1', {}, h('b', {}, String(streak)), streak === 1 ? 'dag op rij!' : 'dagen op rij!'),
+    milestone ? h('p', { className: 'score' }, h('b', {}, 'Mijlpaal gehaald!')) : null,
+    weekRow(),
+    earned ? h('p', {}, '❄\uFE0E Je hebt een streak freeze verdiend. Die redt je reeks als je een dag mist.') : null,
+    h('p', {}, `Nog ${days(Logic.nextMilestone(streak) - streak)} tot de mijlpaal van ${Logic.nextMilestone(streak)} dagen.`),
+    go));
+  go.focus({ preventScroll: true });
+}
+// De app blijft vaak open staan: 's morgens moet het vlammetje weer grijs zijn.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !session && modules.length) home(); });
 
 /* ---------- Franse stem ---------- */
 function say(text) {
@@ -79,8 +112,8 @@ function home() {
     h('header', {},
       h('h1', {}, 'Sietselingo'),
       h('div', { className: 'stats' },
-        h('span', {}, h('b', {}, String(streak())), streak() === 1 ? ' dag op rij' : ' dagen op rij'),
         h('span', {}, h('b', {}, String(store.stars)), store.stars === 1 ? ' ster' : ' sterren'))),
+    streakPanel(),
     h('h2', {}, 'Welke woordjes?'),
     mods.length ? h('div', { className: 'modules' }, mods)
       : h('p', {}, 'De woordjes konden niet geladen worden. Controleer de wifi en open de app opnieuw.'),
@@ -101,7 +134,11 @@ const stop = () => history.state?.oefening ? history.back() : home();
 addEventListener('popstate', () => { if (window.speechSynthesis) speechSynthesis.cancel(); home(); });
 
 function next() {
-  if (!session.queue.length) return finish();
+  if (!session.queue.length) {
+    const day = Logic.completeDay(store, new Date());
+    save();
+    return day ? celebrate(day, finish) : finish();
+  }
   const q = session.queue.shift();
   if (q.type === 'spreken' && session.noSpeech) q.type = 'typen';
   const front = h('div', { className: 'face front' }, h('p', { lang: 'nl' }, q.word.nl));
@@ -135,7 +172,7 @@ function next() {
     }
     if (ok) session.done++;
     else session.queue.splice(Math.min(3, session.queue.length), 0, { ...q, retry: true });
-    markDay(); save();
+    save();
   };
   const result = (ok, title, detail, override) => {
     reveal();
