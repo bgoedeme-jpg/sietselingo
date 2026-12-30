@@ -27,7 +27,7 @@
     {"nl": "een geschenk", "fr": "un cadeau"},
     {"nl": "januari", "fr": "janvier"},
     {"nl": "een familie", "fr": "une famille"},
-    {"nl": "een jaar", "fr": "une année"},
+    {"nl": "een jaar", "fr": "une année", "alt": ["un an"]},
     {"nl": "te (bv. te luid)", "fr": "trop", "klank": ["trot"]},
     {"nl": "een zus", "fr": "une sœur"},
     {"nl": "een feest", "fr": "une fête"},
