@@ -1,6 +1,11 @@
 const app = document.getElementById('app');
 const STORE = 'sietselingo';
 const LABEL = { spreken: 'Zeg het in het Frans', typen: 'Typ het in het Frans', schrijven: 'Schrijf het in schrijfletters' };
+const HELP = {
+  spreken: 'Lees het kaartje en zeg het in het Frans, met het lidwoord erbij (le, la, un, une). De app luistert of het klopt.',
+  typen: 'Let op het lidwoord, de accenten en de streepjes. Hoofdletters en leestekens tellen niet mee.',
+  schrijven: 'Schrijf met je vinger of een pen. Let op: de app kan jouw tekst niet lezen. Straks kijk je zelf na of het juist is.'
+};
 const ACCENTS = ['é', 'è', 'ê', 'ë', 'à', 'â', 'ç', 'î', 'ï', 'ô', 'û', 'ù', 'œ', "'"];
 
 let modules = [], session = null, cleanup = null;
@@ -82,6 +87,15 @@ function say(text) {
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
 
 /* ---------- Startscherm ---------- */
+const helpPanel = () => h('details', { className: 'help' }, h('summary', {}, 'Hoe werkt het?'),
+  h('p', {}, 'Je ziet een kaartje in het Nederlands en geeft het Franse antwoord. Dat doe je op drie manieren, door elkaar:'),
+  h('ul', {},
+    h('li', {}, h('b', {}, 'Spreken: '), 'de app luistert naar wat je zegt. Vraagt de tablet of de app de microfoon mag gebruiken? Kies dan “Toestaan”. Hoort de app je verkeerd, tik dan op “Ik had het juist”.'),
+    h('li', {}, h('b', {}, 'Typen: '), 'de app kijkt je antwoord na, ook het lidwoord en de accenten.'),
+    h('li', {}, h('b', {}, 'Schrijven: '), 'de app kan jouw tekst niet lezen. Je vergelijkt zelf met het voorbeeld en zegt eerlijk of het juist was.')),
+  h('p', {}, 'Een fout is niet erg: dat woordje komt later in de oefening terug. Een woordje is gekend als je het bij elke manier twee keer juist had.'),
+  h('p', {}, 'Je sterren en je streak worden enkel op dit toestel bewaard.'));
+
 const activeWords = () => modules.filter(m => !store.off.includes(m.id)).flatMap(m => m.woorden);
 
 function home() {
@@ -114,6 +128,7 @@ function home() {
       h('div', { className: 'stats' },
         h('span', {}, h('b', {}, String(store.stars)), store.stars === 1 ? ' ster' : ' sterren'))),
     streakPanel(),
+    helpPanel(),
     h('h2', {}, 'Welke woordjes?'),
     mods.length ? h('div', { className: 'modules' }, mods)
       : h('p', {}, 'De woordjes konden niet geladen worden. Controleer de wifi en open de app opnieuw.'),
@@ -150,7 +165,8 @@ function next() {
     h('div', { className: 'top' },
       h('button', { className: 'close', 'aria-label': 'Stoppen', onclick: stop }, '✕'),
       h('div', { className: 'bar' }, h('i', { style: `width:${100 * session.done / session.total}%` }))),
-    h('h2', {}, LABEL[q.type]),
+    h('div', { className: 'task' }, h('h2', {}, LABEL[q.type]), h('p', { className: 'hint' }, HELP[q.type]),
+      q.word.fr.includes(', ') ? h('p', { className: 'hint' }, 'Geef hier twee vormen: eerst mannelijk, dan vrouwelijk.') : null),
     h('div', { className: 'scene' }, card), work, foot));
 
   // Draait het kaartje om, zoals het papieren kaartje van school.
@@ -187,7 +203,11 @@ function next() {
   const judge = () => { // hij beoordeelt zichzelf
     reveal();
     foot.className = 'foot';
-    foot.replaceChildren(h('strong', {}, q.type === 'schrijven' ? 'Vergelijk met het voorbeeld. Klopt elke letter?' : 'Had je het juist?'),
+    foot.replaceChildren(h('div', {},
+      h('strong', {}, q.type === 'schrijven' ? 'Kijk zelf na: klopt elke letter?' : 'Had je het juist?'),
+      h('p', {}, q.type === 'schrijven'
+        ? 'De app kan jouw tekst niet lezen. Vergelijk met het voorbeeld, ook de accenten, en antwoord eerlijk. Was het nog niet juist? Dan mag je het straks opnieuw proberen.'
+        : 'De app heeft je niet gehoord. Luister naar het voorbeeld en antwoord eerlijk.')),
       h('div', { className: 'row' },
         h('button', { className: 'btn ghost', onclick: () => { settle(false); next(); } }, 'Nog niet'),
         h('button', { className: 'btn', onclick: () => { settle(true); next(); } }, 'Ja, juist')));
@@ -216,7 +236,7 @@ function speak(q, { work, foot, result, judge }) {
   function done(ok, heard) {
     if (over) return;
     quit(); work.replaceChildren();
-    result(ok, ok ? 'Goed gezegd!' : 'Dat klonk anders', ok ? null : `Ik hoorde: “${heard}”`, !ok);
+    result(ok, ok ? 'Goed gezegd!' : 'Dat klonk anders', ok ? null : `Ik hoorde: “${heard}”. Zei je het toch goed? Tik dan op “Ik had het juist”.`, !ok);
   }
   function listen() {
     if (rec) { rec.stop(); return; }

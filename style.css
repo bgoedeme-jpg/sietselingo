@@ -129,3 +129,12 @@ form input:focus { outline: 0; border-color: var(--blue); }
 .confetti i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall 3s linear forwards; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } * { animation: none !important; } }
+
+.task { display: grid; gap: 4px; }
+.hint { color: var(--soft); font-size: 16px; }
+.help { background: var(--paper); border-radius: 14px; padding: 0 18px; }
+.help summary { padding: 16px 0; font-weight: 600; cursor: pointer; }
+.help[open] { padding-bottom: 18px; }
+.help ul { padding-left: 22px; margin: 10px 0; display: grid; gap: 8px; }
+.help p + p { margin-top: 10px; }
+.schrijven .hint:first-of-type { background: var(--yellow); color: var(--ink); font-size: 18px; padding: 10px 14px; border-radius: 12px; margin-top: 4px; }

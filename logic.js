@@ -10,7 +10,9 @@ const Logic = (() => {
 
   // Spraakherkenning geeft getallen vaak als cijfers terug.
   const NUM = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze',
-    'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt'];
+    'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf', 'vingt',
+    'vingt-et-un', 'vingt-deux', 'vingt-trois', 'vingt-quatre', 'vingt-cinq', 'vingt-six', 'vingt-sept', 'vingt-huit', 'vingt-neuf',
+    'trente', 'trente-et-un'];
   const spoken = s => plain(s.replace(/\d+/g, d => NUM[+d] || d)).replace(/-/g, ' ');
 
   const answers = w => [w.fr, ...(w.alt || [])];
