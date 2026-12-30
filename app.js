@@ -110,7 +110,7 @@ function home() {
   refresh();
   show(h('section', { className: 'home' },
     h('header', {},
-      h('h1', {}, 'Cascoulingo L5'),
+      h('h1', {}, 'Casse-coulingo L5'),
       h('div', { className: 'stats' },
         h('span', {}, h('b', {}, String(store.stars)), store.stars === 1 ? ' ster' : ' sterren'))),
     streakPanel(),
